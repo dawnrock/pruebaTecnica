@@ -25,14 +25,15 @@ public class ProductsController : ControllerBase
     [Route("{id}")]
     public IActionResult GetById(long id)
     {
-        return Ok(_productAppService.GetById(id));
+        var product = _productAppService.GetById(id);
+        return product is null ? NotFound() : Ok(product);
     }
 
     [HttpPost]
     public IActionResult Create([FromBody] ProductDto dto)
     {
         _productAppService.Create(dto);
-        return Ok();
+        return CreatedAtAction(nameof(GetById), new { id = dto.Id }, dto);
     }
 
     [HttpPut]

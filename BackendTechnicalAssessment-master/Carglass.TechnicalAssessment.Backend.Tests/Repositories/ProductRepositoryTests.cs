@@ -1,4 +1,4 @@
-using Carglass.TechnicalAssessment.Backend.DL.Repositories;   // ProductRepository
+using Carglass.TechnicalAssessment.Backend.DL.Repositories;   // ProductIMRepository
 using Carglass.TechnicalAssessment.Backend.Entities;          // Product
 using FluentAssertions;                                       // .Should()...
 
@@ -10,7 +10,7 @@ public class ProductRepositoryTests
     private const long SeededId = 1111111;
 
     // "System Under Test": instancia nueva por cada test
-    private readonly ProductRepository _sut = new();
+    private readonly ProductIMRepository _sut = new();
 
     // Método auxiliar que fabrica un producto de prueba con el Id indicado.
     private static Product NewProduct(long id) => new()
@@ -68,13 +68,13 @@ public class ProductRepositoryTests
         _sut.GetById(SeededId)!.ProductName.Should().Be("Cristal modificado");
     }
 
-    // UPDATE: si no existe, lanza excepción (Single() → InvalidOperationException).
+    // UPDATE: si no existe, lanza excepción (SingleOrDefault + null → KeyNotFoundException).
     [Fact]
     public void Update_NonExistingProduct_Throws()
     {
         var act = () => _sut.Update(NewProduct(999));     // se guarda la acción sin ejecutarla
 
-        act.Should().Throw<InvalidOperationException>();  // FluentAssertions la ejecuta y verifica
+        act.Should().Throw<KeyNotFoundException>();       // FluentAssertions la ejecuta y verifica
     }
 
     // DELETE: elimina un producto existente.

@@ -72,9 +72,8 @@ public class ClientIMRepositoryTests
         // ...se encuentra por el Id que enviamos...
         _sut.GetById(5).Should().NotBeNull();
         // ...y es el cliente correcto (mismo DocNum que el de NewClient).
-        _sut.GetById(5)!.DocNum.Should().Be("99887766X");
+        _sut.GetById(5)!.DocNum.Should().Be("99887766P");
     }
-
 
     // Update
 

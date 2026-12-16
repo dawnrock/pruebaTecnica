@@ -1,64 +1,66 @@
-﻿using Carglass.TechnicalAssessment.Backend.Entities;
+﻿using System.Collections.Concurrent;
+using Carglass.TechnicalAssessment.Backend.Entities;
 
 namespace Carglass.TechnicalAssessment.Backend.DL.Repositories;
 
 public class ClientIMRepository : ICrudRepository<Client>
 {
-    private ICollection<Client> _clients;
+    // Diccionario seguro entre hilos: clave = Id, valor = cliente.
+    // El repositorio es SingleInstance, así que varias peticiones lo usan a la vez.
+    private readonly ConcurrentDictionary<int, Client> _clients = new();
 
     public ClientIMRepository()
     {
-        _clients = new HashSet<Client>()
+        var seedClient = new Client
         {
-            new Client()
-            {
-                Id = 1,
-                DocType = "nif",
-                DocNum = "11223344B",
-                Email = "eromani@sample.com",
-                GivenName = "Enriqueta",
-                FamilyName1 = "Romani",
-                Phone = "668668668"
-            }
+            Id = 1,
+            DocType = "nif",
+            DocNum = "11223344B",
+            Email = "eromani@sample.com",
+            GivenName = "Enriqueta",
+            FamilyName1 = "Romani",
+            Phone = "668668668"
         };
+        _clients.TryAdd(seedClient.Id, seedClient);
     }
 
+    // Copia de los valores: quien la reciba no puede alterar la colección interna.
     public IEnumerable<Client> GetAll()
     {
-        return _clients.ToList();
+        return _clients.Values.ToList();
     }
 
+    // Acceso directo por clave, sin recorrer la colección.
     public Client? GetById(params object[] keyValues)
     {
-        return _clients.SingleOrDefault(x => x.Id == Convert.ToInt64(keyValues[0]));
+        var id = Convert.ToInt32(keyValues[0]);
+        return _clients.TryGetValue(id, out var client) ? client : null;
     }
 
+    // TryAdd es atómico: con dos altas simultáneas del mismo Id solo una lo consigue.
     public void Create(Client item)
     {
-        _clients.Add(item);
+        if (!_clients.TryAdd(item.Id, item))
+        {
+            throw new InvalidOperationException($"Ya existe un cliente con Id {item.Id}.");
+        }
     }
 
+    // TryUpdate sustituye solo si nadie lo ha cambiado o borrado entretanto.
     public void Update(Client item)
     {
-        var toUpdateItem = _clients.SingleOrDefault(x => x.Id.Equals(item.Id));
-
-        if (toUpdateItem is null)
+        if (!_clients.TryGetValue(item.Id, out var current) || !_clients.TryUpdate(item.Id, item, current))
         {
             throw new KeyNotFoundException($"No existe un cliente con Id {item.Id}.");
         }
-
-        toUpdateItem.DocType = item.DocType;
-        toUpdateItem.DocNum = item.DocNum;
-        toUpdateItem.Email = item.Email;
-        toUpdateItem.GivenName = item.GivenName;
-        toUpdateItem.FamilyName1 = item.FamilyName1;
-        toUpdateItem.Phone = item.Phone;
     }
 
+    // TryRemove borra de forma atómica y devuelve false si no existía.
     public void Delete(Client item)
     {
-        var toDeleteItem = _clients.Single(x => x.Id.Equals(item.Id));
-
-        _clients.Remove(toDeleteItem);
+        if (!_clients.TryRemove(item.Id, out _))
+        {
+            throw new KeyNotFoundException($"No existe un cliente con Id {item.Id}.");
+        }
     }
 }

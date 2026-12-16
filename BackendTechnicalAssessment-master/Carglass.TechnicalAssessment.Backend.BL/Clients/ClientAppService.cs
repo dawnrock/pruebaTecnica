@@ -1,9 +1,9 @@
 ﻿using AutoMapper;
+using Carglass.TechnicalAssessment.Backend.BL.Exceptions;
 using Carglass.TechnicalAssessment.Backend.DL.Repositories;
 using Carglass.TechnicalAssessment.Backend.Dtos;
 using Carglass.TechnicalAssessment.Backend.Entities;
 using FluentValidation;
-using Carglass.TechnicalAssessment.Backend.BL.Exceptions;
 
 namespace Carglass.TechnicalAssessment.Backend.BL;
 
@@ -40,17 +40,9 @@ internal class ClientAppService : IClientAppService
         if (null != _clientRepository.GetById(client.Id))
         {
             throw new ConflictException("Ya existe un cliente con este Id");
-
         }
-        
+
         ValidateDto(client);
-
-        if (_clientRepository.GetAll().Any(c =>
-            string.Equals(c.DocNum, client.DocNum, StringComparison.OrdinalIgnoreCase)))
-        {
-            throw new ConflictException("Ya existe un cliente con este número de documento");
-        }
-
         EnsureDocNumIsUnique(client);
 
         var entity = _mapper.Map<Client>(client);
@@ -65,9 +57,8 @@ internal class ClientAppService : IClientAppService
         }
 
         ValidateDto(client);
-
         EnsureDocNumIsUnique(client);
-        
+
         var entity = _mapper.Map<Client>(client);
         _clientRepository.Update(entity);
     }
@@ -88,24 +79,22 @@ internal class ClientAppService : IClientAppService
         var validationResult = _validator.Validate(item);
         if (validationResult.Errors.Any())
         {
-            string toShowErrors = string.Join("; ", validationResult.Errors.Select(s => s.ErrorMessage));
-            throw new Exception($"El cliente especificado no cumple los requisitos de validación. Errores: '{toShowErrors}'");
+            throw new BusinessValidationException(validationResult.Errors.Select(e => e.ErrorMessage));
         }
     }
 
     private void EnsureDocNumIsUnique(ClientDto client)
-{
-    var docNumInUse = _clientRepository.GetAll().Any(c =>
-        // CLAVE: excluye al propio cliente. Sin esto, en Update se encontraría a sí mismo
-        // y no se podría guardar un cambio de email manteniendo el mismo DocNum.
-        // En Create no molesta: el Id aún no existe (se ha comprobado justo antes).
-        c.Id != client.Id &&
-        // Mismo DocNum, sin distinguir mayúsculas.
-        string.Equals(c.DocNum, client.DocNum, StringComparison.OrdinalIgnoreCase));
-
-    if (docNumInUse)
     {
-        throw new Exception("Ya existe un cliente con este número de documento");
+        var docNumInUse = _clientRepository.GetAll().Any(c =>
+            // Excluye al propio cliente: en Update se encontraría a sí mismo y no
+            // se podría guardar un cambio de email manteniendo el mismo DocNum.
+            // En Create no afecta: el Id aún no existe (se comprueba justo antes).
+            c.Id != client.Id &&
+            string.Equals(c.DocNum, client.DocNum, StringComparison.OrdinalIgnoreCase));
+
+        if (docNumInUse)
+        {
+            throw new ConflictException("Ya existe un cliente con este número de documento");
+        }
     }
-}
 }

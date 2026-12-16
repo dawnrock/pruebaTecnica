@@ -1,9 +1,9 @@
 ﻿using AutoMapper;
+using Carglass.TechnicalAssessment.Backend.BL.Exceptions;
 using Carglass.TechnicalAssessment.Backend.DL.Repositories;
 using Carglass.TechnicalAssessment.Backend.Dtos;
 using Carglass.TechnicalAssessment.Backend.Entities;
 using FluentValidation;
-using System.Text.RegularExpressions;
 
 namespace Carglass.TechnicalAssessment.Backend.BL;
 
@@ -39,7 +39,7 @@ internal class ProductAppService : IProductAppService
     {
         if (null != _productRepository.GetById(product.Id))
         {
-            throw new Exception("Ya existe un producto con este Id");
+            throw new ConflictException("Ya existe un producto con este Id");
         }
 
         ValidateDto(product);
@@ -52,7 +52,7 @@ internal class ProductAppService : IProductAppService
     {
         if (null == _productRepository.GetById(product.Id))
         {
-            throw new Exception("No existe ningún producto con este Id");
+            throw new NotFoundException("No existe ningún producto con este Id");
         }
 
         ValidateDto(product);
@@ -66,7 +66,7 @@ internal class ProductAppService : IProductAppService
         var entity = _productRepository.GetById(product.Id);
         if (null == entity)
         {
-            throw new Exception("El producto no existe");
+            throw new NotFoundException("El producto no existe");
         }
 
         _productRepository.Delete(entity);
@@ -77,8 +77,7 @@ internal class ProductAppService : IProductAppService
         var validationResult = _validator.Validate(item);
         if (validationResult.Errors.Any())
         {
-            string toShowErrors = string.Join("; ", validationResult.Errors.Select(s => s.ErrorMessage));
-            throw new Exception($"El producto especificado no cumple los requisitos de validación. Errores: '{toShowErrors}'");
+            throw new BusinessValidationException(validationResult.Errors.Select(e => e.ErrorMessage));
         }
     }
 }

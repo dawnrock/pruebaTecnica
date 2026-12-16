@@ -25,14 +25,15 @@ public class ClientsController : ControllerBase
     [Route("{id}")]
     public IActionResult GetById(int id)
     {
-        return Ok(_clientAppService.GetById(id));
+        var client = _clientAppService.GetById(id);
+        return client is null ? NotFound() : Ok(client);
     }
 
     [HttpPost]
     public IActionResult Create([FromBody] ClientDto dto)
     {
         _clientAppService.Create(dto);
-        return Ok();
+        return CreatedAtAction(nameof(GetById), new { id = dto.Id }, dto);
     }
 
     [HttpPut]
@@ -42,10 +43,10 @@ public class ClientsController : ControllerBase
         return Ok();
     }
 
-    [HttpDelete("{id}")]                 
-    public IActionResult Delete(int id)  
+    [HttpDelete("{id}")]
+    public IActionResult Delete(int id)
     {
         _clientAppService.Delete(new ClientDto { Id = id });
-        return NoContent();              
+        return NoContent();
     }
 }
