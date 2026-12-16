@@ -4,6 +4,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Carglass.TechnicalAssessment.Backend.Api.Controllers;
 
+// Las acciones no llevan sufijo "Async": ASP.NET lo elimina del nombre de la acción
+// y CreatedAtAction(nameof(GetByIdAsync)) no encontraría la ruta.
+// El CancellationToken lo rellena ASP.NET con el de la petición HTTP.
 [ApiController]
 [Route("clients")]
 public class ClientsController : ControllerBase
@@ -16,37 +19,37 @@ public class ClientsController : ControllerBase
     }
 
     [HttpGet]
-    public IActionResult GetAll()
+    public async Task<IActionResult> GetAll(CancellationToken ct)
     {
-        return Ok(_clientAppService.GetAll());
+        return Ok(await _clientAppService.GetAllAsync(ct));
     }
 
     [HttpGet]
     [Route("{id}")]
-    public IActionResult GetById(int id)
+    public async Task<IActionResult> GetById(int id, CancellationToken ct)
     {
-        var client = _clientAppService.GetById(id);
+        var client = await _clientAppService.GetByIdAsync(id, ct);
         return client is null ? NotFound() : Ok(client);
     }
 
     [HttpPost]
-    public IActionResult Create([FromBody] ClientDto dto)
+    public async Task<IActionResult> Create([FromBody] ClientDto dto, CancellationToken ct)
     {
-        _clientAppService.Create(dto);
+        await _clientAppService.CreateAsync(dto, ct);
         return CreatedAtAction(nameof(GetById), new { id = dto.Id }, dto);
     }
 
     [HttpPut]
-    public IActionResult Update([FromBody] ClientDto dto)
+    public async Task<IActionResult> Update([FromBody] ClientDto dto, CancellationToken ct)
     {
-        _clientAppService.Update(dto);
+        await _clientAppService.UpdateAsync(dto, ct);
         return Ok();
     }
 
     [HttpDelete("{id}")]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
-        _clientAppService.Delete(new ClientDto { Id = id });
+        await _clientAppService.DeleteAsync(new ClientDto { Id = id }, ct);
         return NoContent();
     }
 }

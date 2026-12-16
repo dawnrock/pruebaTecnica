@@ -4,6 +4,7 @@ using FluentAssertions;
 
 namespace Carglass.TechnicalAssessment.Backend.Tests.Repositories;
 
+// Tests asíncronos: xUnit admite métodos "async Task" y espera a que terminen.
 public class ClientIMRepositoryTests
 {
     private readonly ClientIMRepository _sut = new();
@@ -22,89 +23,89 @@ public class ClientIMRepositoryTests
     // GetAll
 
     [Fact]
-    public void GetAll_ReturnsSeededClient()
+    public async Task GetAll_ReturnsSeededClient()
     {
-        var result = _sut.GetAll();
+        var result = await _sut.GetAllAsync();
 
         result.Should().ContainSingle(x => x.Id == 1);
     }
 
     [Fact]
-    public void GetAll_ReturnsCopy_ModifyingItDoesNotAffectRepository()
+    public async Task GetAll_ReturnsCopy_ModifyingItDoesNotAffectRepository()
     {
-        var result = _sut.GetAll().ToList();
+        var result = (await _sut.GetAllAsync()).ToList();
         result.Clear();
 
-        _sut.GetAll().Should().HaveCount(1);
+        (await _sut.GetAllAsync()).Should().HaveCount(1);
     }
 
     // GetById
 
     [Fact]
-    public void GetById_ExistingId_ReturnsClient()
+    public async Task GetById_ExistingId_ReturnsClient()
     {
-        var result = _sut.GetById(1);
+        var result = await _sut.GetByIdAsync(1);
 
         result.Should().NotBeNull();
         result!.GivenName.Should().Be("Enriqueta");
     }
 
     [Fact]
-    public void GetById_NonExistingId_ReturnsNull()
+    public async Task GetById_NonExistingId_ReturnsNull()
     {
-        _sut.GetById(999).Should().BeNull();
+        (await _sut.GetByIdAsync(999)).Should().BeNull();
     }
 
     // Create
 
     // Test que verifica el REQUISITO: el Id enviado se conserva.
     [Fact]
-    public void Create_KeepsProvidedIdAndAddsClient()
+    public async Task Create_KeepsProvidedIdAndAddsClient()
     {
         // Arrange: cliente de prueba con un Id concreto, el 5.
         var client = NewClient(id: 5);
 
         // Act: se da de alta.
-        _sut.Create(client);
+        await _sut.CreateAsync(client);
 
         // Assert: hay 2 clientes (el inicial + el nuevo)...
-        _sut.GetAll().Should().HaveCount(2);
-        // ...se encuentra por el Id que enviamos...
-        _sut.GetById(5).Should().NotBeNull();
-        // ...y es el cliente correcto (mismo DocNum que el de NewClient).
-        _sut.GetById(5)!.DocNum.Should().Be("99887766P");
+        (await _sut.GetAllAsync()).Should().HaveCount(2);
+        // ...se encuentra por el Id que enviamos y es el cliente correcto.
+        var created = await _sut.GetByIdAsync(5);
+        created.Should().NotBeNull();
+        created!.DocNum.Should().Be("99887766P");
     }
 
     // Update
 
     [Fact]
-    public void Update_ExistingClient_ChangesProperties()
+    public async Task Update_ExistingClient_ChangesProperties()
     {
         var updated = NewClient(id: 1);
         updated.Email = "nuevo@sample.com";
 
-        _sut.Update(updated);
+        await _sut.UpdateAsync(updated);
 
-        _sut.GetById(1)!.Email.Should().Be("nuevo@sample.com");
+        (await _sut.GetByIdAsync(1))!.Email.Should().Be("nuevo@sample.com");
     }
 
     [Fact]
-    public void Update_NonExistingClient_Throws()
+    public async Task Update_NonExistingClient_Throws()
     {
-        var act = () => _sut.Update(NewClient(id: 999));
+        var act = () => _sut.UpdateAsync(NewClient(id: 999));
 
-        act.Should().Throw<KeyNotFoundException>();
+        await act.Should().ThrowAsync<KeyNotFoundException>();
     }
 
     // Delete
 
     [Fact]
-    public void Delete_ExistingClient_RemovesIt()
+    public async Task Delete_ExistingClient_RemovesIt()
     {
-        var existing = _sut.GetById(1)!;
+        var existing = (await _sut.GetByIdAsync(1))!;
 
-        _sut.Delete(existing);
+        await _sut.DeleteAsync(existing);
 
-        _sut.GetAll().Should().BeEmpty();
+        (await _sut.GetAllAsync()).Should().BeEmpty();
     }
 }

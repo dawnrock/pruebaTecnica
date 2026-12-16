@@ -30,56 +30,58 @@ internal abstract class CrudAppServiceBase<TDto, TEntity> : ICrudAppService<TDto
     protected abstract object GetKey(TDto dto);
 
     // Ganchos opcionales: reglas de negocio extra antes de crear/actualizar.
-    protected virtual void OnBeforeCreate(TDto dto) { }
-    protected virtual void OnBeforeUpdate(TDto dto) { }
+    protected virtual Task OnBeforeCreateAsync(TDto dto, CancellationToken ct) => Task.CompletedTask;
+    protected virtual Task OnBeforeUpdateAsync(TDto dto, CancellationToken ct) => Task.CompletedTask;
 
-    public IEnumerable<TDto> GetAll()
+    public async Task<IEnumerable<TDto>> GetAllAsync(CancellationToken ct = default)
     {
-        return Mapper.Map<IEnumerable<TDto>>(Repository.GetAll());
+        var entities = await Repository.GetAllAsync(ct);
+        return Mapper.Map<IEnumerable<TDto>>(entities);
     }
 
-    public TDto GetById(params object[] keyValues)
+    public async Task<TDto?> GetByIdAsync(object id, CancellationToken ct = default)
     {
-        return Mapper.Map<TDto>(Repository.GetById(keyValues));
+        var entity = await Repository.GetByIdAsync(id, ct);
+        return Mapper.Map<TDto>(entity);
     }
 
-    public void Create(TDto dto)
+    public async Task CreateAsync(TDto dto, CancellationToken ct = default)
     {
-        if (Repository.GetById(GetKey(dto)) is not null)
+        if (await Repository.GetByIdAsync(GetKey(dto), ct) is not null)
         {
             throw new ConflictException($"Ya existe un {EntityName} con este Id");
         }
 
-        Validate(dto);
-        OnBeforeCreate(dto);
+        await ValidateAsync(dto, ct);
+        await OnBeforeCreateAsync(dto, ct);
 
-        Repository.Create(Mapper.Map<TEntity>(dto));
+        await Repository.CreateAsync(Mapper.Map<TEntity>(dto), ct);
     }
 
-    public void Update(TDto dto)
+    public async Task UpdateAsync(TDto dto, CancellationToken ct = default)
     {
-        if (Repository.GetById(GetKey(dto)) is null)
+        if (await Repository.GetByIdAsync(GetKey(dto), ct) is null)
         {
             throw new NotFoundException($"No existe ningún {EntityName} con este Id");
         }
 
-        Validate(dto);
-        OnBeforeUpdate(dto);
+        await ValidateAsync(dto, ct);
+        await OnBeforeUpdateAsync(dto, ct);
 
-        Repository.Update(Mapper.Map<TEntity>(dto));
+        await Repository.UpdateAsync(Mapper.Map<TEntity>(dto), ct);
     }
 
-    public void Delete(TDto dto)
+    public async Task DeleteAsync(TDto dto, CancellationToken ct = default)
     {
-        var entity = Repository.GetById(GetKey(dto))
+        var entity = await Repository.GetByIdAsync(GetKey(dto), ct)
             ?? throw new NotFoundException($"El {EntityName} no existe");
 
-        Repository.Delete(entity);
+        await Repository.DeleteAsync(entity, ct);
     }
 
-    private void Validate(TDto dto)
+    private async Task ValidateAsync(TDto dto, CancellationToken ct)
     {
-        var result = _validator.Validate(dto);
+        var result = await _validator.ValidateAsync(dto, ct);
         if (!result.IsValid)
         {
             throw new BusinessValidationException(result.Errors.Select(e => e.ErrorMessage));

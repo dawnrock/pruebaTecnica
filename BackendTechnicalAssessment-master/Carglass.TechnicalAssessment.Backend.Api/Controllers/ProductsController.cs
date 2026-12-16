@@ -16,37 +16,37 @@ public class ProductsController : ControllerBase
     }
 
     [HttpGet]
-    public IActionResult GetAll()
+    public async Task<IActionResult> GetAll(CancellationToken ct)
     {
-        return Ok(_productAppService.GetAll());
+        return Ok(await _productAppService.GetAllAsync(ct));
     }
 
     [HttpGet]
     [Route("{id}")]
-    public IActionResult GetById(long id)
+    public async Task<IActionResult> GetById(long id, CancellationToken ct)
     {
-        var product = _productAppService.GetById(id);
+        var product = await _productAppService.GetByIdAsync(id, ct);
         return product is null ? NotFound() : Ok(product);
     }
 
     [HttpPost]
-    public IActionResult Create([FromBody] ProductDto dto)
+    public async Task<IActionResult> Create([FromBody] ProductDto dto, CancellationToken ct)
     {
-        _productAppService.Create(dto);
+        await _productAppService.CreateAsync(dto, ct);
         return CreatedAtAction(nameof(GetById), new { id = dto.Id }, dto);
     }
 
     [HttpPut]
-    public IActionResult Update([FromBody] ProductDto dto)
+    public async Task<IActionResult> Update([FromBody] ProductDto dto, CancellationToken ct)
     {
-        _productAppService.Update(dto);
+        await _productAppService.UpdateAsync(dto, ct);
         return Ok();
     }
 
     [HttpDelete]
-    public IActionResult Delete([FromBody] ProductDto dto)
+    public async Task<IActionResult> Delete([FromBody] ProductDto dto, CancellationToken ct)
     {
-        _productAppService.Delete(dto);
+        await _productAppService.DeleteAsync(dto, ct);
         return Ok();
     }
 }

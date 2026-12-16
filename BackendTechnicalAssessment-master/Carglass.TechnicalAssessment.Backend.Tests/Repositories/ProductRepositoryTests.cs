@@ -4,6 +4,7 @@ using FluentAssertions;                                       // .Should()...
 
 namespace Carglass.TechnicalAssessment.Backend.Tests.Repositories;
 
+// Tests asíncronos: xUnit admite métodos "async Task" y espera a que terminen.
 public class ProductRepositoryTests
 {
     // Id del producto que el repositorio crea en su constructor.
@@ -24,16 +25,16 @@ public class ProductRepositoryTests
 
     // READ (todos)
     [Fact]
-    public void GetAll_ReturnsSeededProduct()
+    public async Task GetAll_ReturnsSeededProduct()
     {
-        _sut.GetAll().Should().ContainSingle(x => x.Id == SeededId);
+        (await _sut.GetAllAsync()).Should().ContainSingle(x => x.Id == SeededId);
     }
 
     // READ (uno)
     [Fact]
-    public void GetById_ExistingId_ReturnsProduct()
+    public async Task GetById_ExistingId_ReturnsProduct()
     {
-        var result = _sut.GetById(SeededId);
+        var result = await _sut.GetByIdAsync(SeededId);
 
         result.Should().NotBeNull();
         result!.ProductName.Should().Be("Cristal ventanilla delantera");   // '!' indica "no es null"
@@ -41,57 +42,57 @@ public class ProductRepositoryTests
 
     // READ (uno): un Id inexistente devuelve null (no lanza excepción).
     [Fact]
-    public void GetById_NonExistingId_ReturnsNull()
+    public async Task GetById_NonExistingId_ReturnsNull()
     {
-        _sut.GetById(999L).Should().BeNull();
+        (await _sut.GetByIdAsync(999L)).Should().BeNull();
     }
 
     // CREATE: se añade y CONSERVA el Id enviado.
     [Fact]
-    public void Create_KeepsProvidedIdAndAddsProduct()
+    public async Task Create_KeepsProvidedIdAndAddsProduct()
     {
-        _sut.Create(NewProduct(5));
+        await _sut.CreateAsync(NewProduct(5));
 
-        _sut.GetAll().Should().HaveCount(2);
-        _sut.GetById(5L).Should().NotBeNull();
+        (await _sut.GetAllAsync()).Should().HaveCount(2);
+        (await _sut.GetByIdAsync(5L)).Should().NotBeNull();
     }
 
     // UPDATE: modifica un producto existente.
     [Fact]
-    public void Update_ExistingProduct_ChangesProperties()
+    public async Task Update_ExistingProduct_ChangesProperties()
     {
         var updated = NewProduct(SeededId);
         updated.ProductName = "Cristal modificado";
 
-        _sut.Update(updated);
+        await _sut.UpdateAsync(updated);
 
-        _sut.GetById(SeededId)!.ProductName.Should().Be("Cristal modificado");
+        (await _sut.GetByIdAsync(SeededId))!.ProductName.Should().Be("Cristal modificado");
     }
 
     // UPDATE: si no existe, lanza excepción (SingleOrDefault + null → KeyNotFoundException).
     [Fact]
-    public void Update_NonExistingProduct_Throws()
+    public async Task Update_NonExistingProduct_Throws()
     {
-        var act = () => _sut.Update(NewProduct(999));     // se guarda la acción sin ejecutarla
+        var act = () => _sut.UpdateAsync(NewProduct(999));     // se guarda la acción sin ejecutarla
 
-        act.Should().Throw<KeyNotFoundException>();       // FluentAssertions la ejecuta y verifica
+        await act.Should().ThrowAsync<KeyNotFoundException>();  // FluentAssertions la ejecuta y verifica
     }
 
     // DELETE: elimina un producto existente.
     [Fact]
-    public void Delete_ExistingProduct_RemovesIt()
+    public async Task Delete_ExistingProduct_RemovesIt()
     {
-        _sut.Delete(_sut.GetById(SeededId)!);
+        await _sut.DeleteAsync((await _sut.GetByIdAsync(SeededId))!);
 
-        _sut.GetAll().Should().BeEmpty();
+        (await _sut.GetAllAsync()).Should().BeEmpty();
     }
 
-    // DELETE: si no existe, lanza excepción.
+    // DELETE: si no existe, lanza excepción (Single → InvalidOperationException).
     [Fact]
-    public void Delete_NonExistingProduct_Throws()
+    public async Task Delete_NonExistingProduct_Throws()
     {
-        var act = () => _sut.Delete(NewProduct(999));
+        var act = () => _sut.DeleteAsync(NewProduct(999));
 
-        act.Should().Throw<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>();
     }
 }

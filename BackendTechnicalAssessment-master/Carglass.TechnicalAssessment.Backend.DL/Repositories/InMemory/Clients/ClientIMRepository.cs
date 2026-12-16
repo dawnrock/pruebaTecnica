@@ -3,6 +3,8 @@ using Carglass.TechnicalAssessment.Backend.Entities;
 
 namespace Carglass.TechnicalAssessment.Backend.DL.Repositories;
 
+// En memoria no hay E/S real: se devuelven tareas ya completadas
+// (Task.FromResult / Task.CompletedTask) para cumplir el contrato asíncrono.
 public class ClientIMRepository : ICrudRepository<Client>
 {
     // Diccionario seguro entre hilos: clave = Id, valor = cliente.
@@ -25,42 +27,50 @@ public class ClientIMRepository : ICrudRepository<Client>
     }
 
     // Copia de los valores: quien la reciba no puede alterar la colección interna.
-    public IEnumerable<Client> GetAll()
+    public Task<IEnumerable<Client>> GetAllAsync(CancellationToken ct = default)
     {
-        return _clients.Values.ToList();
+        ct.ThrowIfCancellationRequested();
+        return Task.FromResult<IEnumerable<Client>>(_clients.Values.ToList());
     }
 
     // Acceso directo por clave, sin recorrer la colección.
-    public Client? GetById(params object[] keyValues)
+    public Task<Client?> GetByIdAsync(object id, CancellationToken ct = default)
     {
-        var id = Convert.ToInt32(keyValues[0]);
-        return _clients.TryGetValue(id, out var client) ? client : null;
+        ct.ThrowIfCancellationRequested();
+        var key = Convert.ToInt32(id);
+        return Task.FromResult(_clients.TryGetValue(key, out var client) ? client : null);
     }
 
     // TryAdd es atómico: con dos altas simultáneas del mismo Id solo una lo consigue.
-    public void Create(Client item)
+    public Task CreateAsync(Client item, CancellationToken ct = default)
     {
+        ct.ThrowIfCancellationRequested();
         if (!_clients.TryAdd(item.Id, item))
         {
-            throw new InvalidOperationException($"Ya existe un cliente con Id {item.Id}.");
+            return Task.FromException(new InvalidOperationException($"Ya existe un cliente con Id {item.Id}."));
         }
+        return Task.CompletedTask;
     }
 
     // TryUpdate sustituye solo si nadie lo ha cambiado o borrado entretanto.
-    public void Update(Client item)
+    public Task UpdateAsync(Client item, CancellationToken ct = default)
     {
+        ct.ThrowIfCancellationRequested();
         if (!_clients.TryGetValue(item.Id, out var current) || !_clients.TryUpdate(item.Id, item, current))
         {
-            throw new KeyNotFoundException($"No existe un cliente con Id {item.Id}.");
+            return Task.FromException(new KeyNotFoundException($"No existe un cliente con Id {item.Id}."));
         }
+        return Task.CompletedTask;
     }
 
     // TryRemove borra de forma atómica y devuelve false si no existía.
-    public void Delete(Client item)
+    public Task DeleteAsync(Client item, CancellationToken ct = default)
     {
+        ct.ThrowIfCancellationRequested();
         if (!_clients.TryRemove(item.Id, out _))
         {
-            throw new KeyNotFoundException($"No existe un cliente con Id {item.Id}.");
+            return Task.FromException(new KeyNotFoundException($"No existe un cliente con Id {item.Id}."));
         }
+        return Task.CompletedTask;
     }
 }

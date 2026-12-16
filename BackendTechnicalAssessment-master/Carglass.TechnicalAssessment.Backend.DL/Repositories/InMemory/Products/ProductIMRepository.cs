@@ -2,6 +2,8 @@ using Carglass.TechnicalAssessment.Backend.Entities;
 
 namespace Carglass.TechnicalAssessment.Backend.DL.Repositories;
 
+// En memoria no hay E/S real: se devuelven tareas ya completadas
+// (Task.FromResult / Task.CompletedTask) para cumplir el contrato asíncrono.
 public class ProductIMRepository : ICrudRepository<Product>
 {
     private ICollection<Product> _products;
@@ -21,44 +23,51 @@ public class ProductIMRepository : ICrudRepository<Product>
         };
     }
 
-    public IEnumerable<Product> GetAll()
+    public Task<IEnumerable<Product>> GetAllAsync(CancellationToken ct = default)
     {
-        return _products.ToList();
+        ct.ThrowIfCancellationRequested();
+        return Task.FromResult<IEnumerable<Product>>(_products.ToList());
     }
 
-    public Product? GetById(params object[] keyValues)
+    public Task<Product?> GetByIdAsync(object id, CancellationToken ct = default)
     {
-        var id = Convert.ToInt64(keyValues[0]);
-        return _products.SingleOrDefault(x => x.Id == id);
+        ct.ThrowIfCancellationRequested();
+        var key = Convert.ToInt64(id);
+        return Task.FromResult(_products.SingleOrDefault(x => x.Id == key));
     }
 
-    public void Create(Product item)
+    public Task CreateAsync(Product item, CancellationToken ct = default)
     {
+        ct.ThrowIfCancellationRequested();
         _products.Add(item);
+        return Task.CompletedTask;
     }
 
-    public void Update(Product item)
+    public Task UpdateAsync(Product item, CancellationToken ct = default)
     {
-        // ✅ Mismo patrón que ClientIMRepository: SingleOrDefault devuelve null si no existe...
-        var toUpdateItem = _products.SingleOrDefault(x => x.Id == item.Id);
+        ct.ThrowIfCancellationRequested();
 
-        // ...y se lanza una excepción con un mensaje claro.
+        // SingleOrDefault devuelve null si no existe y se informa con un mensaje claro.
+        var toUpdateItem = _products.SingleOrDefault(x => x.Id == item.Id);
         if (toUpdateItem is null)
         {
-            throw new KeyNotFoundException($"No existe un producto con Id {item.Id}.");
+            return Task.FromException(new KeyNotFoundException($"No existe un producto con Id {item.Id}."));
         }
 
-        // Se modifican las propiedades del objeto existente.
         toUpdateItem.ProductName = item.ProductName;
         toUpdateItem.ProductType = item.ProductType;
         toUpdateItem.NumTerminal = item.NumTerminal;
         toUpdateItem.SoldAt = item.SoldAt;
+        return Task.CompletedTask;
     }
 
-    public void Delete(Product item)
+    public Task DeleteAsync(Product item, CancellationToken ct = default)
     {
-        var toDeleteItem = _products.Single(x => x.Id == item.Id);
+        ct.ThrowIfCancellationRequested();
 
+        // Single lanza InvalidOperationException si no existe.
+        var toDeleteItem = _products.Single(x => x.Id == item.Id);
         _products.Remove(toDeleteItem);
+        return Task.CompletedTask;
     }
 }

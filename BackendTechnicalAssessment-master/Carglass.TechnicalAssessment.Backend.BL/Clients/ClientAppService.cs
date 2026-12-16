@@ -23,12 +23,13 @@ internal class ClientAppService : CrudAppServiceBase<ClientDto, Client>, IClient
     protected override object GetKey(ClientDto dto) => dto.Id;
 
     // El DocNum debe ser único tanto al crear como al actualizar.
-    protected override void OnBeforeCreate(ClientDto dto) => EnsureDocNumIsUnique(dto);
-    protected override void OnBeforeUpdate(ClientDto dto) => EnsureDocNumIsUnique(dto);
+    protected override Task OnBeforeCreateAsync(ClientDto dto, CancellationToken ct) => EnsureDocNumIsUniqueAsync(dto, ct);
+    protected override Task OnBeforeUpdateAsync(ClientDto dto, CancellationToken ct) => EnsureDocNumIsUniqueAsync(dto, ct);
 
-    private void EnsureDocNumIsUnique(ClientDto client)
+    private async Task EnsureDocNumIsUniqueAsync(ClientDto client, CancellationToken ct)
     {
-        var docNumInUse = Repository.GetAll().Any(c =>
+        var clients = await Repository.GetAllAsync(ct);
+        var docNumInUse = clients.Any(c =>
             // Excluye al propio cliente: en Update se encontraría a sí mismo.
             c.Id != client.Id &&
             string.Equals(c.DocNum, client.DocNum, StringComparison.OrdinalIgnoreCase));

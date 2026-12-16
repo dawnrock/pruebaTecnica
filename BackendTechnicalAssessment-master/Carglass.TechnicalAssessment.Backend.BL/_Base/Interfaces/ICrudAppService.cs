@@ -2,10 +2,10 @@
 
 public interface ICrudAppService<TDto>
 {
-    IEnumerable<TDto> GetAll();
-    TDto GetById(params object[] keyValues);
+    Task<IEnumerable<TDto>> GetAllAsync(CancellationToken ct = default);
+    Task<TDto?> GetByIdAsync(object id, CancellationToken ct = default);
 
-    void Create(TDto item);
-    void Update(TDto item);
-    void Delete(TDto item);
+    Task CreateAsync(TDto item, CancellationToken ct = default);
+    Task UpdateAsync(TDto item, CancellationToken ct = default);
+    Task DeleteAsync(TDto item, CancellationToken ct = default);
 }

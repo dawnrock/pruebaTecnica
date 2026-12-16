@@ -1,11 +1,13 @@
 ﻿namespace Carglass.TechnicalAssessment.Backend.DL.Repositories;
 
+// Contrato asíncrono: con una base de datos real cada operación es E/S,
+// y el CancellationToken permite abandonarla si el cliente cierra la conexión.
 public interface ICrudRepository<TEntity>
 {
-    IEnumerable<TEntity> GetAll();
-    TEntity? GetById(params object[] keyValues);
+    Task<IEnumerable<TEntity>> GetAllAsync(CancellationToken ct = default);
+    Task<TEntity?> GetByIdAsync(object id, CancellationToken ct = default);
 
-    void Create(TEntity item);
-    void Update(TEntity item);
-    void Delete(TEntity item);
+    Task CreateAsync(TEntity item, CancellationToken ct = default);
+    Task UpdateAsync(TEntity item, CancellationToken ct = default);
+    Task DeleteAsync(TEntity item, CancellationToken ct = default);
 }
