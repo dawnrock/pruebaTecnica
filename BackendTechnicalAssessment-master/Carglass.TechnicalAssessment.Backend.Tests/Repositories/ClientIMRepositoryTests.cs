@@ -12,7 +12,7 @@ public class ClientIMRepositoryTests
     {
         Id = id,
         DocType = "nif",
-        DocNum = "99887766X",
+        DocNum = "99887766P",
         Email = "test@sample.com",
         GivenName = "Test",
         FamilyName1 = "User",
@@ -57,17 +57,24 @@ public class ClientIMRepositoryTests
 
     // Create
 
+    // Test que verifica el REQUISITO: el Id enviado se conserva.
     [Fact]
-    public void Create_AssignsNewIdAndAddsClient()
+    public void Create_KeepsProvidedIdAndAddsClient()
     {
-        var client = NewClient();
+        // Arrange: cliente de prueba con un Id concreto, el 5.
+        var client = NewClient(id: 5);
 
+        // Act: se da de alta.
         _sut.Create(client);
 
-        client.Id.Should().Be(2);
+        // Assert: hay 2 clientes (el inicial + el nuevo)...
         _sut.GetAll().Should().HaveCount(2);
-        _sut.GetById(2).Should().NotBeNull();
+        // ...se encuentra por el Id que enviamos...
+        _sut.GetById(5).Should().NotBeNull();
+        // ...y es el cliente correcto (mismo DocNum que el de NewClient).
+        _sut.GetById(5)!.DocNum.Should().Be("99887766X");
     }
+
 
     // Update
 

@@ -17,7 +17,7 @@ public class Module : Autofac.Module
             .As<ICrudRepository<Client>>()
             .SingleInstance();
 
-        builder.RegisterType<ProductRepository>()
+        builder.RegisterType<ProductIMRepository>()
             .As<ICrudRepository<Product>>()
             .SingleInstance();
     }

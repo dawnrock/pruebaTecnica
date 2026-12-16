@@ -42,10 +42,10 @@ public class ClientsController : ControllerBase
         return Ok();
     }
 
-    [HttpDelete]
-    public IActionResult Delete([FromBody] ClientDto dto)
+    [HttpDelete("{id}")]                 
+    public IActionResult Delete(int id)  
     {
-        _clientAppService.Delete(dto);
-        return Ok();
+        _clientAppService.Delete(new ClientDto { Id = id });
+        return NoContent();              
     }
 }

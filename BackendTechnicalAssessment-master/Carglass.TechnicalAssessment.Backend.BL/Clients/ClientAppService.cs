@@ -3,7 +3,7 @@ using Carglass.TechnicalAssessment.Backend.DL.Repositories;
 using Carglass.TechnicalAssessment.Backend.Dtos;
 using Carglass.TechnicalAssessment.Backend.Entities;
 using FluentValidation;
-using System.Text.RegularExpressions;
+using Carglass.TechnicalAssessment.Backend.BL.Exceptions;
 
 namespace Carglass.TechnicalAssessment.Backend.BL;
 
@@ -39,7 +39,8 @@ internal class ClientAppService : IClientAppService
     {
         if (null != _clientRepository.GetById(client.Id))
         {
-            throw new Exception("Ya existe un cliente con este Id");
+            throw new ConflictException("Ya existe un cliente con este Id");
+
         }
         
         ValidateDto(client);
@@ -47,8 +48,10 @@ internal class ClientAppService : IClientAppService
         if (_clientRepository.GetAll().Any(c =>
             string.Equals(c.DocNum, client.DocNum, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new Exception("Ya existe un cliente con este número de documento");
+            throw new ConflictException("Ya existe un cliente con este número de documento");
         }
+
+        EnsureDocNumIsUnique(client);
 
         var entity = _mapper.Map<Client>(client);
         _clientRepository.Create(entity);
@@ -58,11 +61,13 @@ internal class ClientAppService : IClientAppService
     {
         if (null == _clientRepository.GetById(client.Id))
         {
-            throw new Exception("No existe ningún cliente con este Id");
+            throw new NotFoundException("No existe ningún cliente con este Id");
         }
 
         ValidateDto(client);
 
+        EnsureDocNumIsUnique(client);
+        
         var entity = _mapper.Map<Client>(client);
         _clientRepository.Update(entity);
     }
@@ -72,7 +77,7 @@ internal class ClientAppService : IClientAppService
         var entity = _clientRepository.GetById(client.Id);
         if (null == entity)
         {
-            throw new Exception("El cliente no existe");
+            throw new NotFoundException("El cliente no existe");
         }
 
         _clientRepository.Delete(entity);
@@ -87,4 +92,20 @@ internal class ClientAppService : IClientAppService
             throw new Exception($"El cliente especificado no cumple los requisitos de validación. Errores: '{toShowErrors}'");
         }
     }
+
+    private void EnsureDocNumIsUnique(ClientDto client)
+{
+    var docNumInUse = _clientRepository.GetAll().Any(c =>
+        // CLAVE: excluye al propio cliente. Sin esto, en Update se encontraría a sí mismo
+        // y no se podría guardar un cambio de email manteniendo el mismo DocNum.
+        // En Create no molesta: el Id aún no existe (se ha comprobado justo antes).
+        c.Id != client.Id &&
+        // Mismo DocNum, sin distinguir mayúsculas.
+        string.Equals(c.DocNum, client.DocNum, StringComparison.OrdinalIgnoreCase));
+
+    if (docNumInUse)
+    {
+        throw new Exception("Ya existe un cliente con este número de documento");
+    }
+}
 }

@@ -23,6 +23,9 @@ builder.Host.ConfigureContainer<ContainerBuilder>(containerBuilder =>
 
 var app = builder.Build();
 
+// ✅ Se registra el PRIMERO para que envuelva a todo lo demás y capture cualquier excepción.
+app.UseMiddleware<Carglass.TechnicalAssessment.Backend.Api.Middlewares.ExceptionHandlingMiddleware>();
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {

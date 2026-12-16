@@ -14,7 +14,7 @@ public class ClientIMRepository : ICrudRepository<Client>
             {
                 Id = 1,
                 DocType = "nif",
-                DocNum = "11223344E",
+                DocNum = "11223344B",
                 Email = "eromani@sample.com",
                 GivenName = "Enriqueta",
                 FamilyName1 = "Romani",
@@ -35,7 +35,6 @@ public class ClientIMRepository : ICrudRepository<Client>
 
     public void Create(Client item)
     {
-        item.Id = _clients.Any() ? _clients.Max(x => x.Id) + 1 : 1;
         _clients.Add(item);
     }
 

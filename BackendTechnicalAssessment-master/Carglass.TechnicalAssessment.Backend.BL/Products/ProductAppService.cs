@@ -41,7 +41,7 @@ internal class ProductAppService : IProductAppService
         {
             throw new Exception("Ya existe un producto con este Id");
         }
-        
+
         ValidateDto(product);
 
         var entity = _mapper.Map<Product>(product);
@@ -52,7 +52,7 @@ internal class ProductAppService : IProductAppService
     {
         if (null == _productRepository.GetById(product.Id))
         {
-            throw new Exception("No existe ningún cliente con este Id");
+            throw new Exception("No existe ningún producto con este Id");
         }
 
         ValidateDto(product);

@@ -13,7 +13,8 @@ public class Module : Autofac.Module
 
     private static void RegisterValidators(ContainerBuilder builder)
     {
-        builder.RegisterType<ClientDtoValidator>().As<IValidator<ClientDto>>();
-        builder.RegisterType<ProductDtoValidator>().As<IValidator<ProductDto>>();
+        builder.RegisterAssemblyTypes(Assembly.GetExecutingAssembly())
+            .AsClosedTypesOf(typeof(IValidator<>))
+            .InstancePerDependency();
     }
 }
