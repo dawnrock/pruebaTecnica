@@ -7,88 +7,29 @@ using FluentValidation;
 
 namespace Carglass.TechnicalAssessment.Backend.BL;
 
-internal class ClientAppService : IClientAppService
+// El CRUD lo hereda de CrudAppServiceBase; aquí solo va la regla propia de clientes.
+internal class ClientAppService : CrudAppServiceBase<ClientDto, Client>, IClientAppService
 {
-    private readonly ICrudRepository<Client> _clientRepository;
-    private readonly IMapper _mapper;
-    private readonly IValidator<ClientDto> _validator;
-
     public ClientAppService(
         ICrudRepository<Client> clientRepository,
         IMapper mapper,
         IValidator<ClientDto> validator)
+        : base(clientRepository, mapper, validator)
     {
-        _clientRepository = clientRepository ?? throw new ArgumentNullException(nameof(clientRepository));
-        _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
-        _validator = validator ?? throw new ArgumentNullException(nameof(validator));
     }
 
-    public IEnumerable<ClientDto> GetAll()
-    {
-        var clients = _clientRepository.GetAll();
-        return _mapper.Map<IEnumerable<ClientDto>>(clients);
-    }
+    protected override string EntityName => "cliente";
 
-    public ClientDto GetById(params object[] keyValues)
-    {
-        var client = _clientRepository.GetById(keyValues);
-        return _mapper.Map<ClientDto>(client);
-    }
+    protected override object GetKey(ClientDto dto) => dto.Id;
 
-    public void Create(ClientDto client)
-    {
-        if (null != _clientRepository.GetById(client.Id))
-        {
-            throw new ConflictException("Ya existe un cliente con este Id");
-        }
-
-        ValidateDto(client);
-        EnsureDocNumIsUnique(client);
-
-        var entity = _mapper.Map<Client>(client);
-        _clientRepository.Create(entity);
-    }
-
-    public void Update(ClientDto client)
-    {
-        if (null == _clientRepository.GetById(client.Id))
-        {
-            throw new NotFoundException("No existe ningún cliente con este Id");
-        }
-
-        ValidateDto(client);
-        EnsureDocNumIsUnique(client);
-
-        var entity = _mapper.Map<Client>(client);
-        _clientRepository.Update(entity);
-    }
-
-    public void Delete(ClientDto client)
-    {
-        var entity = _clientRepository.GetById(client.Id);
-        if (null == entity)
-        {
-            throw new NotFoundException("El cliente no existe");
-        }
-
-        _clientRepository.Delete(entity);
-    }
-
-    private void ValidateDto(ClientDto item)
-    {
-        var validationResult = _validator.Validate(item);
-        if (validationResult.Errors.Any())
-        {
-            throw new BusinessValidationException(validationResult.Errors.Select(e => e.ErrorMessage));
-        }
-    }
+    // El DocNum debe ser único tanto al crear como al actualizar.
+    protected override void OnBeforeCreate(ClientDto dto) => EnsureDocNumIsUnique(dto);
+    protected override void OnBeforeUpdate(ClientDto dto) => EnsureDocNumIsUnique(dto);
 
     private void EnsureDocNumIsUnique(ClientDto client)
     {
-        var docNumInUse = _clientRepository.GetAll().Any(c =>
-            // Excluye al propio cliente: en Update se encontraría a sí mismo y no
-            // se podría guardar un cambio de email manteniendo el mismo DocNum.
-            // En Create no afecta: el Id aún no existe (se comprueba justo antes).
+        var docNumInUse = Repository.GetAll().Any(c =>
+            // Excluye al propio cliente: en Update se encontraría a sí mismo.
             c.Id != client.Id &&
             string.Equals(c.DocNum, client.DocNum, StringComparison.OrdinalIgnoreCase));
 
