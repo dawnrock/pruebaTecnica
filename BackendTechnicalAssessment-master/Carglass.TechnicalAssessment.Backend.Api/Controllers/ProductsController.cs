@@ -43,10 +43,10 @@ public class ProductsController : ControllerBase
         return Ok();
     }
 
-    [HttpDelete]
-    public async Task<IActionResult> Delete([FromBody] ProductDto dto, CancellationToken ct)
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete(long id, CancellationToken ct)
     {
-        await _productAppService.DeleteAsync(dto, ct);
-        return Ok();
+        await _productAppService.DeleteAsync(new ProductDto { Id = id }, ct);
+        return NoContent();
     }
 }

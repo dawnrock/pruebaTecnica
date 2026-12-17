@@ -108,4 +108,12 @@ public class ClientIMRepositoryTests
 
         (await _sut.GetAllAsync()).Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task Delete_NonExistingClient_Throws()
+    {
+        var act = () => _sut.DeleteAsync(NewClient(id: 999));
+
+        await act.Should().ThrowAsync<KeyNotFoundException>();
+    }
 }

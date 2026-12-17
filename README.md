@@ -8,7 +8,7 @@ Prueba técnica Backend .NET para Carglass. Esta rama (`improvements`) parte de 
 | `review` | Corrección de los errores detectados en la revisión (puntos 0 a 9, ver su README). |
 | `improvements` | Todo lo de `review` más los puntos 10 (`c789f1a`) y 11 (`d3ef733`). |
 
-Estado: compila sin errores, pasan los 16 tests y la API devuelve 200/201/204/400/404/409 según el caso. El comportamiento visible desde Swagger es el mismo que en `review`; lo que cambia es la estructura interna.
+Estado: compila sin errores, pasan los 17 tests y la API devuelve 200/201/204/400/404/409 según el caso. El comportamiento visible desde Swagger es el mismo que en `review`; lo que cambia es la estructura interna.
 
 El enunciado de la prueba está en [BackendTechnicalAssessment-master/README.md](BackendTechnicalAssessment-master/README.md).
 

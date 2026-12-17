@@ -87,12 +87,12 @@ public class ProductRepositoryTests
         (await _sut.GetAllAsync()).Should().BeEmpty();
     }
 
-    // DELETE: si no existe, lanza excepción (Single → InvalidOperationException).
+    // DELETE: si no existe, lanza excepción (TryRemove devuelve false → KeyNotFoundException).
     [Fact]
     public async Task Delete_NonExistingProduct_Throws()
     {
         var act = () => _sut.DeleteAsync(NewProduct(999));
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<KeyNotFoundException>();
     }
 }
