@@ -86,12 +86,12 @@ public class ProductRepositoryTests
         _sut.GetAll().Should().BeEmpty();
     }
 
-    // DELETE: si no existe, lanza excepción.
+    // DELETE: si no existe, lanza excepción (TryRemove devuelve false → KeyNotFoundException).
     [Fact]
     public void Delete_NonExistingProduct_Throws()
     {
         var act = () => _sut.Delete(NewProduct(999));
 
-        act.Should().Throw<InvalidOperationException>();
+        act.Should().Throw<KeyNotFoundException>();
     }
 }

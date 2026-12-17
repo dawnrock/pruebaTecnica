@@ -12,7 +12,7 @@ El enunciado de la prueba está en [BackendTechnicalAssessment-master/README.md]
 | `review` | Puntos 1 a 9 y otros cambios del entorno. Commits `766f267`, `7cd7001` y `f24d7ae`. |
 | `improvements` | Sale de `review` y añade los puntos 10 (`c789f1a`) y 11 (`d3ef733`). |
 
-En `review` e `improvements`: compila sin errores, pasan los 16 tests y la API devuelve 200/201/204/400/404/409 según el caso.
+En `review` e `improvements`: compila sin errores, pasan los 17 tests y la API devuelve 200/201/204/400/404/409 según el caso.
 
 ---
 
@@ -61,7 +61,9 @@ Resultado:
   - La clase se llama **ProductIMRepository** (punto 4), no `ProductRepository`.
   - `Update_NonExistingProduct_Throws` espera `KeyNotFoundException`, porque `Update()` ya no usa `Single()` (punto 4).
   - En `Create_KeepsProvidedIdAndAddsClient`, el DocNum esperado es `99887766P` (punto 9).
-- Resultado: 16 tests en verde.
+  - `Delete_NonExistingProduct_Throws` espera `KeyNotFoundException`, igual que en clientes (punto 5).
+- He añadido `Delete_NonExistingClient_Throws`, para que clientes y productos tengan los mismos casos de prueba.
+- Resultado: 17 tests en verde.
 
 Siguientes pasos: tests de los AppServices con Moq (requiere `InternalsVisibleTo` en BL, porque son `internal`) y del validador con `TestValidate()`.
 
@@ -75,7 +77,7 @@ Resultado:
 - **ProductAppService**: el mensaje de la excepción de `Update()` ahora es el correcto ("No existe ningún producto con este Id").
 - **ClientAppService**: he eliminado el `using System.Text.RegularExpressions`, que no se usaba.
 - **ProductProfileConverter**: el namespace apuntaba por error al de Clients y ahora es `...BL.Products.Converter`. AutoMapper ocultaba el fallo porque escanea el ensamblado completo.
-- **ProductsRepository**: el fichero y la clase pasan a llamarse **ProductIMRepository**, igual que **ClientIMRepository**. También he corregido `Update()`: antes borraba el objeto y añadía otro, y con `Single()` lanzaba una `InvalidOperationException` con un mensaje poco claro. Ahora usa `SingleOrDefault()`, lanza `KeyNotFoundException` con un mensaje claro si no existe y modifica las propiedades del objeto existente, igual que en clientes. `Delete()` no cambia y sigue lanzando `InvalidOperationException` si no existe.
+- **ProductsRepository**: el fichero y la clase pasan a llamarse **ProductIMRepository**, igual que **ClientIMRepository**. También he corregido `Update()`: antes borraba el objeto y añadía otro, y con `Single()` lanzaba una `InvalidOperationException` con un mensaje poco claro. Ahora usa `SingleOrDefault()`, lanza `KeyNotFoundException` con un mensaje claro si no existe y modifica las propiedades del objeto existente, igual que en clientes. El resto del repositorio se alinea con clientes en el punto 5.
 - **DL/Module**: actualizado el registro con el nuevo nombre de la clase, `builder.RegisterType<ProductIMRepository>()`.
 - **Product**: he eliminado `using System.Text.Json.Serialization;`, que no se usaba. El namespace pasa de llaves a "file-scoped namespace", como en el resto del proyecto.
 
@@ -85,12 +87,12 @@ Resultado:
 
 ## 5. Concurrencia del repositorio en memoria
 
-Ficheros corregidos: DL/Repositories/InMemory/Clients/**ClientIMRepository**
+Ficheros corregidos: DL/Repositories/InMemory/Clients/**ClientIMRepository**, DL/Repositories/InMemory/Products/**ProductIMRepository**
 
-Resumen: El repositorio está registrado como `SingleInstance`, así que todas las peticiones comparten el mismo `HashSet`, y `HashSet` no es seguro entre hilos. Con peticiones simultáneas se pueden perder datos o duplicar Ids.
+Resumen: Los dos repositorios están registrados como `SingleInstance`, así que todas las peticiones comparten la misma colección, y `HashSet` no es seguro entre hilos. Con peticiones simultáneas se pueden perder datos o duplicar Ids.
 
 Resultado:
-- **ClientIMRepository** guarda los clientes en un `ConcurrentDictionary<int, Client>` (clave = Id), seguro entre hilos.
+- **ClientIMRepository** y **ProductIMRepository** guardan los datos en un `ConcurrentDictionary`, seguro entre hilos. La clave es el Id: `int` en clientes y `long` en productos.
 - Las operaciones son atómicas:
   - `GetById()` usa `TryGetValue`: acceso directo por clave, sin recorrer la colección.
   - `Create()` usa `TryAdd`: con dos altas simultáneas del mismo Id solo entra una; la otra lanza `InvalidOperationException`.
@@ -98,17 +100,17 @@ Resultado:
   - `Delete()` usa `TryRemove`; si no existe, `KeyNotFoundException`.
 - `GetAll()` devuelve una copia (`Values.ToList()`), así que quien la recibe no puede alterar la colección interna.
 
-Nota: **ProductIMRepository** sigue con `HashSet`. Se haría igual con `ConcurrentDictionary<long, Product>`. Además, la comprobación de DocNum duplicado del AppService no es atómica; con una base de datos real se resolvería con un índice único.
+Así los dos CRUD se comportan igual, como pide el enunciado.
+
+Nota: la comprobación de DocNum duplicado del AppService no es atómica; con una base de datos real se resolvería con un índice único.
 
 ## 6. DELETE con el objeto en el body
 
-Ficheros corregidos: Api/Controllers/**ClientsController**
+Ficheros corregidos: Api/Controllers/**ClientsController**, Api/Controllers/**ProductsController**
 
 Resumen: Si `Delete` recibe los datos en el body, se salta la convención REST: el recurso se identifica solo por la URL. Además, algunos clientes HTTP y proxies descartan el body de un DELETE.
 
-Resultado: El método pasa a `[HttpDelete("{id}")]` y recibe el `id` de la ruta. Devuelve **204 No Content** en lugar de 200.
-
-Nota: **ProductsController** sigue recibiendo el producto en el body. La corrección sería la misma (`[HttpDelete("{id}")] Delete(long id)`).
+Resultado: En los dos controllers el método pasa a `[HttpDelete("{id}")]` y recibe el `id` de la ruta: `DELETE /clients/{id}` y `DELETE /products/{id}`. Devuelve **204 No Content** en lugar de 200, y **404** si no existe.
 
 ## 7. Manejo de errores y códigos HTTP
 

@@ -107,4 +107,12 @@ public class ClientIMRepositoryTests
 
         _sut.GetAll().Should().BeEmpty();
     }
+
+    [Fact]
+    public void Delete_NonExistingClient_Throws()
+    {
+        var act = () => _sut.Delete(NewClient(id: 999));
+
+        act.Should().Throw<KeyNotFoundException>();
+    }
 }

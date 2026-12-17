@@ -43,10 +43,10 @@ public class ProductsController : ControllerBase
         return Ok();
     }
 
-    [HttpDelete]
-    public IActionResult Delete([FromBody] ProductDto dto)
+    [HttpDelete("{id}")]
+    public IActionResult Delete(long id)
     {
-        _productAppService.Delete(dto);
-        return Ok();
+        _productAppService.Delete(new ProductDto { Id = id });
+        return NoContent();
     }
 }
