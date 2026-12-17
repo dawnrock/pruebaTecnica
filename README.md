@@ -47,7 +47,7 @@ Ordenados por impacto. La columna "Corregido en" indica la rama donde está la s
 | 3 | Faltan los tests de productos | 🟠 Requisito parcial | `review` |
 | 4 | Mensajes, nombres y estructura copiados de clientes | 🟡 Mantenibilidad | `review` |
 | 5 | Repositorio en memoria no seguro entre hilos | 🟠 Pérdida de datos con concurrencia | `review` |
-| 6 | `DELETE` con el objeto en el body | 🟡 Convención REST | `review` (clientes) |
+| 6 | `DELETE` con el objeto en el body | 🟡 Convención REST | `review` |
 | 7 | Todos los errores devuelven 500 con stack trace | 🟠 Expone información interna | `review` |
 | 8 | Se puede duplicar el `DocNum` al actualizar | 🟡 Regla de negocio incompleta | `review` |
 | 9 | El NIF no valida la letra de control | 🟡 Validación incompleta | `review` |
